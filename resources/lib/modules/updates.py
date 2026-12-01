@@ -20,6 +20,7 @@ import log
 import modules
 import oe
 import os_tools
+from cb1_update import BUILD as CB1_UPDATE_BUILD, SoftwareUpdate
 
 
 class updates(modules.Module):
@@ -171,9 +172,12 @@ class updates(modules.Module):
         self.nox_keyboard_layouts = False
         self.last_update_check = 0
         self.arrVariants = {}
+        self.cb1_update = SoftwareUpdate() if CB1_UPDATE_BUILD.is_file() else None
 
     @log.log_function()
     def start_service(self):
+            if self.cb1_update is not None:
+                return
             self.is_service = True
             self.load_values()
             self.set_auto_update()
@@ -267,6 +271,9 @@ class updates(modules.Module):
 
     @log.log_function()
     def load_values(self):
+        if self.cb1_update is not None:
+            self.struct = self.cb1_update.menu()
+            return
         # Hardware flags
         self.hardware_flags = self.get_hardware_flags()
         log.log(f'loaded hardware_flag {self.hardware_flags}', log.DEBUG)
@@ -326,7 +333,21 @@ class updates(modules.Module):
 
     @log.log_function()
     def load_menu(self, focusItem):
+        if self.cb1_update is not None:
+            self.struct = self.cb1_update.menu()
         oe.winOeMain.build_menu(self.struct)
+
+    def cb1_refresh(self, listItem=None):
+        self.cb1_update.refresh()
+        self.load_menu(None)
+
+    def cb1_versions(self, listItem=None):
+        self.cb1_update.versions()
+        self.load_menu(None)
+
+    def cb1_status(self, listItem=None):
+        self.cb1_update.status()
+        self.load_menu(None)
 
     @log.log_function()
     def set_value(self, listItem):
@@ -335,6 +356,8 @@ class updates(modules.Module):
 
     @log.log_function()
     def set_auto_update(self, listItem=None):
+        if self.cb1_update is not None:
+            return
         if listItem:
             self.set_value(listItem)
         if not hasattr(self, 'update_disabled'):
@@ -411,6 +434,8 @@ class updates(modules.Module):
 
     @log.log_function()
     def do_manual_update(self, listItem=None):
+        if self.cb1_update is not None:
+            return
         self.struct['update']['settings']['Build']['value'] = ''
         update_json = self.build_json(notify_error=True)
         if not update_json:
@@ -547,6 +572,8 @@ class updates(modules.Module):
 
     @log.log_function()
     def check_updates_v2(self, force=False):
+        if self.cb1_update is not None:
+            return
         if hasattr(self, 'update_in_progress'):
             log.log('Update in progress (exit)', log.DEBUG)
             return
@@ -579,6 +606,8 @@ class updates(modules.Module):
 
     @log.log_function()
     def do_autoupdate(self, listItem=None, silent=False):
+        if self.cb1_update is not None:
+            return
         if hasattr(self, 'update_file'):
             if not os.path.exists(self.LOCAL_UPDATE_DIR):
                 os.makedirs(self.LOCAL_UPDATE_DIR)

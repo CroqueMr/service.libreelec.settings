@@ -1,0 +1,185 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""Native LibreELEC settings adapter for the authenticated CB1 updater."""
+import json
+from pathlib import Path
+import queue
+import subprocess
+import threading
+
+import xbmc
+import xbmcgui
+import oe
+
+MANAGER = "/usr/bin/cb1-update-manager"
+BUILD = Path("/usr/share/cb1-update/build.json")
+
+
+def label(entry):
+    status = oe._(32511 if entry["preview"] else 32510)
+    text = f'{entry["version"]} — {status}'
+    if entry["action"] == "rollback":
+        text += " · " + oe._(32512)
+    if entry["reason"]:
+        text += " · " + entry["reason"]
+    return text
+
+
+class SoftwareUpdate:
+    def __init__(self):
+        self.heading = oe._(32500)
+        self.dialog = xbmcgui.Dialog()
+
+    def run(self, *args, progress=False):
+        proc = subprocess.Popen([MANAGER, *args], stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT, text=True, bufsize=1)
+        messages = queue.Queue()
+        def read_output():
+            for line in proc.stdout:
+                try:
+                    messages.put(json.loads(line))
+                except ValueError:
+                    messages.put({"error": line.strip()[:500]})
+            messages.put(None)
+        threading.Thread(target=read_output, daemon=True).start()
+        dlg = xbmcgui.DialogProgress() if progress else None
+        result = {}
+        cancelled = False
+        try:
+            if dlg:
+                dlg.create(self.heading, oe._(32513))
+            while True:
+                if dlg and dlg.iscanceled():
+                    cancelled = True
+                    proc.terminate()
+                    try:
+                        proc.wait(timeout=5)
+                    except subprocess.TimeoutExpired:
+                        proc.kill()
+                    break
+                try:
+                    message = messages.get(timeout=.1)
+                except queue.Empty:
+                    continue
+                if message is None:
+                    break
+                if not isinstance(message, dict):
+                    continue
+                if "progress" in message:
+                    if dlg:
+                        dlg.update(message["progress"], oe._(32514))
+                elif "stage" in message:
+                    if dlg:
+                        dlg.update(100, oe._(32515))
+                else:
+                    result = message
+            code = proc.wait(timeout=10)
+            if cancelled:
+                return None
+            if code or "error" in result:
+                raise ValueError(result.get("error", oe._(32516)))
+            return result
+        finally:
+            if dlg:
+                dlg.close()
+            if proc.poll() is None:
+                proc.terminate()
+
+    def error(self, error):
+        self.dialog.ok(self.heading, str(error))
+
+    def menu(self):
+        current = ""
+        status = oe._(32517)
+        try:
+            state = self.run("status")
+            current = state["current"]["id"]
+            if state.get("ready"):
+                status = oe._(32518)
+            if state.get("pending"):
+                status = state["pending"].get("detail", state["pending"].get("state", ""))
+        except (OSError, ValueError, KeyError) as error:
+            status = str(error)
+        return {"update": {"order": 1, "name": 32500, "settings": {
+            "CurrentVersion": {"order": 1, "name": 32501, "value": current,
+                               "type": "button", "action": "cb1_status"},
+            "CheckUpdates": {"order": 2, "name": 32502, "value": oe._(32503),
+                             "type": "button", "action": "cb1_refresh"},
+            "Version": {"order": 3, "name": 32504, "value": oe._(32505),
+                        "type": "button", "action": "cb1_versions"},
+            "Status": {"order": 4, "name": 32506, "value": status,
+                       "type": "button", "action": "cb1_status"},
+        }}}
+
+    def refresh(self):
+        try:
+            data = self.run("refresh", progress=True)
+            if data is not None:
+                count = sum(bool(entry["action"]) for entry in data["entries"])
+                self.dialog.ok(self.heading, oe._(32519).format(count=count))
+        except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+            self.error(error)
+
+    def versions(self):
+        try:
+            try:
+                data = self.run("catalogue")
+            except (OSError, ValueError):
+                data = self.run("refresh", progress=True)
+            if data is None:
+                return
+            entries = sorted(data["entries"], key=lambda entry: entry["sequence"], reverse=True)
+            if not entries:
+                self.dialog.ok(self.heading, oe._(32520))
+                return
+            choice = self.dialog.select(oe._(32504), [label(entry) for entry in entries])
+            if choice < 0:
+                return
+            entry = entries[choice]
+            if not entry["action"]:
+                self.dialog.ok(self.heading, entry["reason"])
+                return
+            size = entry["archive_bytes"] / 1024**2
+            detail = f'{label(entry)}\n{size:.0f} MiB\n{oe._(32521)}\n\n{entry["notes"]}'
+            state = self.run("status")
+            ready = state.get("ready")
+            if not ready or ready != {"id": entry["id"], "action": entry["action"]}:
+                if not self.dialog.yesno(self.heading, detail + "\n\n" + oe._(32522)):
+                    return
+                result = self.run("download", entry["id"], entry["action"], progress=True)
+                if result is None:
+                    return
+            self.install(entry["id"], entry["action"])
+        except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+            self.error(error)
+
+    def install(self, selected, action):
+        if xbmc.Player().isPlaying():
+            self.dialog.ok(self.heading, oe._(32523))
+            return
+        prompt = oe._(32524).format(version=selected)
+        if action == "rollback":
+            prompt = oe._(32525).format(version=selected)
+        if self.dialog.yesno(self.heading, prompt):
+            if xbmc.Player().isPlaying():
+                self.dialog.ok(self.heading, oe._(32523))
+                return
+            self.run("confirm", selected, action)
+
+    def status(self):
+        try:
+            state = self.run("status")
+            ready = state.get("ready")
+            pending = state.get("pending")
+            if pending:
+                detail = pending.get("detail", pending.get("state", ""))
+                if pending.get("state") in ("rejected", "installing"):
+                    if self.dialog.yesno(self.heading, detail + "\n\n" + oe._(32526)):
+                        self.run("discard")
+                else:
+                    self.dialog.ok(self.heading, detail)
+            elif ready:
+                self.install(ready["id"], ready["action"])
+            else:
+                self.dialog.ok(self.heading, f'{state["current"]["id"]}\n{oe._(32517)}')
+        except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+            self.error(error)
