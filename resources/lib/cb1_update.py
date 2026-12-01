@@ -108,6 +108,8 @@ class SoftwareUpdate:
                         "type": "button", "action": "cb1_versions"},
             "Status": {"order": 4, "name": 32506, "value": status,
                        "type": "button", "action": "cb1_status"},
+            "Cleanup": {"order": 5, "name": 32527, "value": "",
+                        "type": "button", "action": "cb1_cleanup"},
         }}}
 
     def refresh(self):
@@ -164,6 +166,15 @@ class SoftwareUpdate:
                 self.dialog.ok(self.heading, oe._(32523))
                 return
             self.run("confirm", selected, action)
+
+    def cleanup(self):
+        try:
+            if self.dialog.yesno(self.heading, oe._(32528)):
+                result = self.run("clean", progress=True)
+                if result is not None:
+                    self.dialog.ok(self.heading, oe._(32529).format(size=result["freed_bytes"] / 1024**2))
+        except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+            self.error(error)
 
     def status(self):
         try:

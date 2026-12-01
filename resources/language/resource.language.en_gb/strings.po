@@ -1219,3 +1219,15 @@ msgstr ""
 msgctxt "#32526"
 msgid "Discard the failed transaction? The installed system and saved profiles will be retained."
 msgstr ""
+
+msgctxt "#32527"
+msgid "Clear old update files"
+msgstr ""
+
+msgctxt "#32528"
+msgid "Remove old cached updates? The current and most recent previous build, saved profiles and all user media are retained."
+msgstr ""
+
+msgctxt "#32529"
+msgid "Freed {size:.0f} MiB."
+msgstr ""

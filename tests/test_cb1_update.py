@@ -23,7 +23,7 @@ class SoftwareUpdateTests(unittest.TestCase):
 
     def test_one_dropdown_and_release_status(self):
         settings=self.update.menu()['update']['settings']
-        self.assertEqual(list(settings),['CurrentVersion','CheckUpdates','Version','Status'])
+        self.assertEqual(list(settings),['CurrentVersion','CheckUpdates','Version','Status','Cleanup'])
         self.assertEqual(label({'version':'CB1-R1.4.0','preview':False,'action':'update','reason':''}), 'CB1-R1.4.0 — Release')
         self.assertEqual(label({'version':'CB1-R1.4.1-RC1','preview':True,'action':'rollback','reason':''}), 'CB1-R1.4.1-RC1 — Pre-release · Rollback')
 

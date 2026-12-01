@@ -345,6 +345,10 @@ class updates(modules.Module):
         self.cb1_update.versions()
         self.load_menu(None)
 
+    def cb1_cleanup(self, listItem=None):
+        self.cb1_update.cleanup()
+        self.load_menu(None)
+
     def cb1_status(self, listItem=None):
         self.cb1_update.status()
         self.load_menu(None)
