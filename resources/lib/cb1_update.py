@@ -13,6 +13,29 @@ import oe
 MANAGER = "/usr/bin/cb1-update-manager"
 BUILD = Path("/usr/share/cb1-update/build.json")
 
+REASON_IDS = {
+    "Unsupported update protocol": 32530,
+    "Below security floor": 32531,
+    "Recovery policy must authorize the new security epoch": 32532,
+    "Revoked release": 32533,
+    "Already installed": 32534,
+}
+PENDING_IDS = {"request": 32535, "installing": 32536, "installed": 32537, "rejected": 32538}
+
+
+def unavailable(entry):
+    return oe._(REASON_IDS.get(entry["reason"], 32539))
+
+
+def log_detail(detail):
+    xbmc.log(f"CB1 Software Update: {detail}", xbmc.LOGWARNING)
+
+
+def pending_status(pending):
+    if pending.get("detail"):
+        log_detail(pending["detail"])
+    return oe._(PENDING_IDS.get(pending.get("state"), 32517))
+
 
 def label(entry):
     status = oe._(32511 if entry["preview"] else 32510)
@@ -20,7 +43,7 @@ def label(entry):
     if entry["action"] == "rollback":
         text += " · " + oe._(32512)
     if entry["reason"]:
-        text += " · " + entry["reason"]
+        text += " · " + unavailable(entry)
     return text
 
 
@@ -85,7 +108,8 @@ class SoftwareUpdate:
                 proc.terminate()
 
     def error(self, error):
-        self.dialog.ok(self.heading, str(error))
+        log_detail(error)
+        self.dialog.ok(self.heading, oe._(32516))
 
     def menu(self):
         current = ""
@@ -96,9 +120,10 @@ class SoftwareUpdate:
             if state.get("ready"):
                 status = oe._(32518)
             if state.get("pending"):
-                status = state["pending"].get("detail", state["pending"].get("state", ""))
-        except (OSError, ValueError, KeyError) as error:
-            status = str(error)
+                status = pending_status(state["pending"])
+        except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+            log_detail(error)
+            status = oe._(32516)
         return {"update": {"order": 1, "name": 32500, "settings": {
             "CurrentVersion": {"order": 1, "name": 32501, "value": current,
                                "type": "button", "action": "cb1_status"},
@@ -138,7 +163,7 @@ class SoftwareUpdate:
                 return
             entry = entries[choice]
             if not entry["action"]:
-                self.dialog.ok(self.heading, entry["reason"])
+                self.dialog.ok(self.heading, unavailable(entry))
                 return
             size = entry["archive_bytes"] / 1024**2
             detail = f'{label(entry)}\n{size:.0f} MiB\n{oe._(32521)}\n\n{entry["notes"]}'
@@ -182,7 +207,7 @@ class SoftwareUpdate:
             ready = state.get("ready")
             pending = state.get("pending")
             if pending:
-                detail = pending.get("detail", pending.get("state", ""))
+                detail = pending_status(pending)
                 if pending.get("state") in ("rejected", "installing"):
                     if self.dialog.yesno(self.heading, detail + "\n\n" + oe._(32526)):
                         self.run("discard")

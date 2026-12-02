@@ -1231,3 +1231,43 @@ msgstr ""
 msgctxt "#32529"
 msgid "Freed {size:.0f} MiB."
 msgstr ""
+
+msgctxt "#32530"
+msgid "Unsupported update protocol"
+msgstr ""
+
+msgctxt "#32531"
+msgid "Below the minimum security version"
+msgstr ""
+
+msgctxt "#32532"
+msgid "Recovery authorization required"
+msgstr ""
+
+msgctxt "#32533"
+msgid "Release revoked"
+msgstr ""
+
+msgctxt "#32534"
+msgid "Already installed"
+msgstr ""
+
+msgctxt "#32535"
+msgid "Installation scheduled"
+msgstr ""
+
+msgctxt "#32536"
+msgid "Installing update"
+msgstr ""
+
+msgctxt "#32537"
+msgid "Update installed"
+msgstr ""
+
+msgctxt "#32538"
+msgid "Update rejected"
+msgstr ""
+
+msgctxt "#32539"
+msgid "Version unavailable"
+msgstr ""

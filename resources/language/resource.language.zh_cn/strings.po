@@ -1153,3 +1153,151 @@ msgstr "时区"
 #~ msgctxt "#32308"
 #~ msgid "Hostname:"
 #~ msgstr "主机名："
+
+msgctxt "#32500"
+msgid "CB1 Software Update"
+msgstr "CB1 软件更新"
+
+msgctxt "#32501"
+msgid "Current version"
+msgstr "当前版本"
+
+msgctxt "#32502"
+msgid "Check for updates"
+msgstr "检查更新"
+
+msgctxt "#32503"
+msgid "Check now"
+msgstr "立即检查"
+
+msgctxt "#32504"
+msgid "Available versions"
+msgstr "可用版本"
+
+msgctxt "#32505"
+msgid "Select version"
+msgstr "选择版本"
+
+msgctxt "#32506"
+msgid "Update status"
+msgstr "更新状态"
+
+msgctxt "#32510"
+msgid "Release"
+msgstr "正式版"
+
+msgctxt "#32511"
+msgid "Pre-release"
+msgstr "预发布版"
+
+msgctxt "#32512"
+msgid "Rollback"
+msgstr "回退到较早版本"
+
+msgctxt "#32513"
+msgid "Checking..."
+msgstr "正在检查…"
+
+msgctxt "#32514"
+msgid "Downloading..."
+msgstr "正在下载…"
+
+msgctxt "#32515"
+msgid "Verifying signature and files..."
+msgstr "正在验证签名和文件…"
+
+msgctxt "#32516"
+msgid "Update verification failed"
+msgstr "更新验证失败"
+
+msgctxt "#32517"
+msgid "Ready"
+msgstr "就绪"
+
+msgctxt "#32518"
+msgid "Verified download ready to install"
+msgstr "下载已验证，可以安装"
+
+msgctxt "#32519"
+msgid "{count} authorized versions available."
+msgstr "有 {count} 个获准安装的版本。"
+
+msgctxt "#32520"
+msgid "No signed published releases available."
+msgstr "没有已发布且已签名的版本。"
+
+msgctxt "#32521"
+msgid "Verified catalogue"
+msgstr "已验证的更新目录"
+
+msgctxt "#32522"
+msgid "Download this version?"
+msgstr "下载此版本？"
+
+msgctxt "#32523"
+msgid "Stop playback before installing. The verified download is retained."
+msgstr "安装前请停止播放。已验证的下载文件会保留。"
+
+msgctxt "#32524"
+msgid "Verified signature: {version}. Back up settings, install and restart?"
+msgstr "已验证 {version} 的签名。要备份设置、安装并重启吗？"
+
+msgctxt "#32525"
+msgid "Verified signature: {version}. Roll back, restore matching profile data if required, and restart?"
+msgstr "已验证 {version} 的签名。要回退到此版本，在需要时恢复相应的配置文件并重启吗？"
+
+msgctxt "#32526"
+msgid "Discard the failed transaction? The installed system and saved profiles will be retained."
+msgstr "放弃失败的更新操作？已安装的系统和已保存的配置文件会保留。"
+
+msgctxt "#32527"
+msgid "Clear old update files"
+msgstr "清除旧更新文件"
+
+msgctxt "#32528"
+msgid "Remove old cached updates? The current and most recent previous build, saved profiles and all user media are retained."
+msgstr "清除缓存中的旧更新？当前版本、上一个版本、已保存的配置文件及所有媒体文件均会保留。"
+
+msgctxt "#32529"
+msgid "Freed {size:.0f} MiB."
+msgstr "已释放 {size:.0f} MiB。"
+
+msgctxt "#32530"
+msgid "Unsupported update protocol"
+msgstr "不支持此更新协议"
+
+msgctxt "#32531"
+msgid "Below the minimum security version"
+msgstr "低于最低安全版本"
+
+msgctxt "#32532"
+msgid "Recovery authorization required"
+msgstr "需要恢复授权"
+
+msgctxt "#32533"
+msgid "Release revoked"
+msgstr "此版本已撤销"
+
+msgctxt "#32534"
+msgid "Already installed"
+msgstr "已安装"
+
+msgctxt "#32535"
+msgid "Installation scheduled"
+msgstr "已安排安装"
+
+msgctxt "#32536"
+msgid "Installing update"
+msgstr "正在安装更新"
+
+msgctxt "#32537"
+msgid "Update installed"
+msgstr "已安装更新"
+
+msgctxt "#32538"
+msgid "Update rejected"
+msgstr "更新被拒绝"
+
+msgctxt "#32539"
+msgid "Version unavailable"
+msgstr "版本不可用"

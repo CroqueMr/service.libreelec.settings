@@ -7,9 +7,10 @@ import unittest
 from unittest.mock import Mock
 
 STRINGS = {32500:"CB1 Software Update",32510:"Release",32511:"Pre-release",
-           32512:"Rollback",32523:"Stop playback before installing"}
+           32512:"Rollback",32516:"Failed",32523:"Stop playback before installing",
+           32534:"Installed",32538:"Rejected",32539:"Unavailable"}
 player=Mock()
-sys.modules['xbmc']=types.SimpleNamespace(Player=lambda:player)
+sys.modules['xbmc']=types.SimpleNamespace(Player=lambda:player, log=Mock(), LOGWARNING=2)
 sys.modules['xbmcgui']=types.SimpleNamespace(Dialog=lambda:Mock())
 sys.modules['oe']=types.SimpleNamespace(_=lambda number:STRINGS.get(number,str(number)))
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'resources/lib'))
@@ -26,6 +27,16 @@ class SoftwareUpdateTests(unittest.TestCase):
         self.assertEqual(list(settings),['CurrentVersion','CheckUpdates','Version','Status','Cleanup'])
         self.assertEqual(label({'version':'CB1-R1.4.0','preview':False,'action':'update','reason':''}), 'CB1-R1.4.0 — Release')
         self.assertEqual(label({'version':'CB1-R1.4.1-RC1','preview':True,'action':'rollback','reason':''}), 'CB1-R1.4.1-RC1 — Pre-release · Rollback')
+
+    def test_manager_diagnostics_are_localized_in_the_ui(self):
+        entry = {"version": "CB1-R1.4.0", "preview": False, "action": "", "reason": "Already installed"}
+        self.assertEqual(label(entry), "CB1-R1.4.0 — Release · Installed")
+        entry["reason"] = "Unrecognized manager error"
+        self.assertEqual(label(entry), "CB1-R1.4.0 — Release · Unavailable")
+        self.update.run.return_value["pending"] = {"state": "rejected", "detail": "Raw diagnostic"}
+        self.assertEqual(self.update.menu()["update"]["settings"]["Status"]["value"], "Rejected")
+        self.update.error(ValueError("Raw exception"))
+        self.update.dialog.ok.assert_called_once_with("CB1 Software Update", "Failed")
 
     def test_install_not_possible_while_playing(self):
         player.isPlaying.return_value=True
