@@ -1,10 +1,12 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Exercise the secure-update adapter without starting Kodi or the OS manager."""
 from pathlib import Path
+import queue
+import subprocess
 import sys
 import types
 import unittest
-from unittest.mock import Mock
+from unittest.mock import MagicMock, Mock, patch
 
 STRINGS = {32500:"CB1 Software Update",32510:"Release",32511:"Pre-release",
            32512:"Rollback",32516:"Failed",32523:"Stop playback before installing",
@@ -51,5 +53,39 @@ class SoftwareUpdateTests(unittest.TestCase):
             self.update.install('CB1-R1.4.1','update')
             self.update.run.assert_not_called()
         finally: player.isPlaying.side_effect=None
+
+    def test_manager_protocol_is_utf8_under_an_ascii_locale(self):
+        manager = [sys.executable, "-c", "import sys; sys.stdout.buffer.write(bytes.fromhex(sys.argv[1]))",
+                   '{"notes": "LibreELEC × CB1 · 你好"}\n'.encode("utf-8").hex()]
+        real_popen = subprocess.Popen
+
+        def start_manager(*args, **kwargs):
+            kwargs.setdefault("encoding", "ascii")
+            return real_popen(manager, **kwargs)
+
+        with patch("cb1_update.subprocess.Popen", side_effect=start_manager), \
+                patch("cb1_update.queue.Queue", return_value=TimeoutQueue()):
+            result = SoftwareUpdate().run("catalogue")
+        self.assertEqual(result["notes"], "LibreELEC × CB1 · 你好")
+
+    def test_pipe_read_failure_reaches_the_caller(self):
+        process = Mock()
+        process.stdout = MagicMock()
+        process.stdout.__enter__.return_value.__iter__.side_effect = OSError("test read failure")
+        process.wait.return_value = 0
+        process.poll.return_value = 0
+        with patch("cb1_update.subprocess.Popen", return_value=process), \
+                patch("cb1_update.queue.Queue", return_value=TimeoutQueue()):
+            with self.assertRaisesRegex(ValueError, "test read failure"):
+                SoftwareUpdate().run("catalogue")
+
+
+class TimeoutQueue(queue.Queue):
+    def get(self, block=True, timeout=None):
+        try:
+            return super().get(block, 2)
+        except queue.Empty as error:
+            raise TimeoutError("Reader never signalled completion") from error
+
 
 if __name__=='__main__':unittest.main()
