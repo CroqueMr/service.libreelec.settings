@@ -54,15 +54,21 @@ class SoftwareUpdate:
 
     def run(self, *args, progress=False):
         proc = subprocess.Popen([MANAGER, *args], stdout=subprocess.PIPE,
-                                stderr=subprocess.STDOUT, text=True, bufsize=1)
+                                stderr=subprocess.STDOUT, encoding="utf-8", bufsize=1)
         messages = queue.Queue()
+
         def read_output():
-            for line in proc.stdout:
-                try:
-                    messages.put(json.loads(line))
-                except ValueError:
-                    messages.put({"error": line.strip()[:500]})
-            messages.put(None)
+            try:
+                with proc.stdout as output:
+                    for line in output:
+                        try:
+                            messages.put(json.loads(line))
+                        except ValueError:
+                            messages.put({"error": line.strip()[:500]})
+            except (OSError, UnicodeError) as error:
+                messages.put({"error": str(error)})
+            finally:
+                messages.put(None)
         threading.Thread(target=read_output, daemon=True).start()
         dlg = xbmcgui.DialogProgress() if progress else None
         result = {}
